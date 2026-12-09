@@ -7,7 +7,8 @@ b = df[df.q == "2025Q1"].set_index("finance_cd")
 risk = (z(-b.bis) + z(b.npl) + z(b.delinq)) / 3
 grp = pd.qcut(risk, 3, labels=["튼튼", "중간", "위험"])
 df["grp"] = df.finance_cd.map(grp)
-dep = df[df.q.isin(["2025Q1", "2026Q2"])].pivot_table(index="grp", columns="q", values="dep", aggfunc="sum", observed=True) / 1e12
+LAST = df.q.max()
+dep = df[df.q.isin(["2025Q1", LAST])].pivot_table(index="grp", columns="q", values="dep", aggfunc="sum", observed=True) / 1e12
 dep.loc["합계"] = dep.sum()
 share = 100 * dep.div(dep.loc["합계"], axis=1)
 LGD = 0.456   # 2011~2015 저축은행 31곳 정리: 지원 27.17조 중 미회수 12.39조 (이투데이 2026-10)
@@ -19,8 +20,8 @@ for name, pd_ in PD.items():
     pdv = pd.Series(pd_, index=["튼튼", "중간", "위험"])
     el_pre = (dep.loc[pdv.index, "2025Q1"] * C_PRE * pdv * LGD).sum()
     for c_post in [0.95, 0.98]:
-        el_post = (dep.loc[pdv.index, "2026Q2"] * c_post * pdv * LGD).sum()
-        el_mix = (dep.loc["합계", "2026Q2"] * share.loc[pdv.index, "2025Q1"] / 100 * c_post * pdv * LGD).sum()  # 무리별 비중을 상향 전으로 고정
+        el_post = (dep.loc[pdv.index, LAST] * c_post * pdv * LGD).sum()
+        el_mix = (dep.loc["합계", LAST] * share.loc[pdv.index, "2025Q1"] / 100 * c_post * pdv * LGD).sum()  # 무리별 비중을 상향 전으로 고정
         rows.append([name, c_post, el_pre * 1e4, el_post * 1e4, 100 * (el_post / el_pre - 1), (el_post - el_mix) * 1e4])
 t = pd.DataFrame(rows, columns=["시나리오", "상향 뒤 보호 비율", "상향 전 예상 손실(억/년)", "상향 뒤 예상 손실(억/년)", "변화(%)", "그중 무리 간 예금 이동 몫(억)"])
 out += [f"손실률 {LGD:.1%}, 상향 전 보호 비율 {C_PRE:.1%}", t.round(1).to_string(index=False), "",

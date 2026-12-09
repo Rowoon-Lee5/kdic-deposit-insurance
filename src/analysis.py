@@ -87,7 +87,7 @@ for fake in ["2023Q3", "2024Q3"]:
 
 W("\n=== 5. 가설4: 자산 상위 5곳(2025Q1 기준) 예금 점유율 ===")
 sh = df.groupby("qs").apply(lambda g: 100 * g[g.finance_cd.isin(top5)].dep.sum() / g.dep.sum(), include_groups=False)
-W(sh.loc[["2024Q1","2024Q3","2025Q1","2025Q2","2025Q3","2025Q4","2026Q1","2026Q2"]].round(2).to_string())
+W(sh.loc[[q for q in sh.index if q >= "2024Q1"]].round(2).to_string())
 
 # 분기별 그림
 qs = sorted(df.qs.unique()); keep = [q for q in qs if q >= "2022Q1" and q != "2025Q1"]
